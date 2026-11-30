@@ -147,7 +147,7 @@ async def test_command_handler_rich_text_dispatches_command():
         "msgtype": "richText",
         "content": {
             "richText": [
-                {"text": "@FileBridge"},
+                {"text": "@DF-Bot"},
                 {"text": "重建索引"},
                 {"type": "picture", "downloadCode": "code1"},
             ]
@@ -173,7 +173,7 @@ async def test_command_handler_rich_text_unmatched_with_picture_returns_guide():
         "msgtype": "richText",
         "content": {
             "richText": [
-                {"text": "@FileBridge"},
+                {"text": "@DF-Bot"},
                 {"text": "abcd"},
                 {"type": "picture", "downloadCode": "code1"},
             ]
@@ -195,7 +195,7 @@ async def test_command_handler_empty_mention_gets_guide_without_prefix():
     handler, matcher, action, pipeline = _handler(None)
     raw_data = {
         "msgtype": "richText",
-        "content": {"richText": [{"text": "@FileBridge"}]},
+        "content": {"richText": [{"text": "@DF-Bot"}]},
     }
     msg = ChatbotMessage.from_dict(raw_data)
 
@@ -218,7 +218,7 @@ async def test_command_handler_empty_mention_gets_guide_without_prefix():
     "segments, expected_text",
     [
         # An @ mention after the text is stripped like one before it.
-        ([{"text": "重建索引"}, {"text": "@FileBridge"}], "重建索引"),
+        ([{"text": "重建索引"}, {"text": "@DF-Bot"}], "重建索引"),
         # Private chat carries no @ mention at all; text still merges.
         ([{"text": "重建索引"}], "重建索引"),
         # Adjacent text segments are concatenated before matching.
@@ -246,7 +246,7 @@ async def test_command_handler_text_only_richtext_gets_guide():
         "msgtype": "richText",
         "content": {
             "richText": [
-                {"text": "@FileBridge"},
+                {"text": "@DF-Bot"},
                 {"text": "abcd"},
             ]
         },
@@ -287,7 +287,7 @@ async def test_unmatched_empty_text_guide_has_no_prefix():
     handler, matcher, action, pipeline = _handler(None)
     raw_data = {
         "msgtype": "richText",
-        "content": {"richText": [{"text": "@FileBridge"}]},
+        "content": {"richText": [{"text": "@DF-Bot"}]},
     }
     msg = ChatbotMessage.from_dict(raw_data)
 

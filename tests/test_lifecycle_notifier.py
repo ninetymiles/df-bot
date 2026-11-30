@@ -228,8 +228,8 @@ async def test_online_notification_staff_gets_snapshot_group_gets_usage():
         assert snapshot_call.args[0].endswith("当前版本：1.2.0")
         assert usage_call.args[0].endswith("当前版本：1.2.0")
         # Title is shared by both targets.
-        assert snapshot_call.kwargs["title"] == "🤖 File Bridge 机器人已上线"
-        assert usage_call.kwargs["title"] == "🤖 File Bridge 机器人已上线"
+        assert snapshot_call.kwargs["title"] == "🤖 DF-Bot 机器人已上线"
+        assert usage_call.kwargs["title"] == "🤖 DF-Bot 机器人已上线"
 
 
 @pytest.mark.asyncio

@@ -18,7 +18,7 @@ __all__ = [
     "build_command_matcher",
 ]
 
-logger = logging.getLogger("file-bridge")
+logger = logging.getLogger("df-bot")
 _ENABLED_VALUES = frozenset({"true", "1"})
 
 

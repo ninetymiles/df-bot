@@ -144,7 +144,7 @@ async def test_end_to_end_file_and_rebuild_index_pipeline(tmp_path):
         "sessionWebhook": "https://webhook.mock",
         "content": {
             "richText": [
-                {"text": "@FileBridge"},
+                {"text": "@DF-Bot"},
                 {"text": "重建索引 "},
                 {"type": "picture", "downloadCode": "code_rich_1"},
             ]
@@ -187,7 +187,7 @@ async def test_end_to_end_file_and_rebuild_index_pipeline(tmp_path):
         "sessionWebhook": "https://webhook.mock",
         "content": {
             "richText": [
-                {"text": "@FileBridge"},
+                {"text": "@DF-Bot"},
                 {"text": "abcd"},
                 {"type": "picture", "downloadCode": "code_rich_2"},
             ]
@@ -466,7 +466,7 @@ async def test_every_message_type_warms_up_before_processing(tmp_path):
             "msgtype": "richText",
             "content": {
                 "richText": [
-                    {"text": "@FileBridge"},
+                    {"text": "@DF-Bot"},
                     {"type": "picture", "downloadCode": "code_rich"},
                 ]
             },

@@ -23,7 +23,7 @@ from PIL import Image, ImageOps
 MAX_IMAGE_EDGE = 1024
 JPEG_QUALITY = 85
 DATA_URI_PREFIX = "data:image/jpeg;base64,"
-LOGGER_NAME = "file-bridge.review"
+LOGGER_NAME = "df-bot.review"
 # Reviews are entertainment, so latency wins over reasoning depth: the gateway
 # is asked not to think first. Measured on qwen3.5:9b-mlx this cuts output
 # tokens roughly 4x (about 600-1200 -> 140) at the cost of looser adherence to

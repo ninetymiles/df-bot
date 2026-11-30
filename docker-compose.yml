@@ -1,13 +1,13 @@
 services:
   bridge:
     build: .
-    image: ${IMAGE_TAG:-file-bridge:latest}
-    container_name: file-bridge
+    image: ${IMAGE_TAG:-df-bot:latest}
+    container_name: df-bot
     restart: unless-stopped
     volumes:
       - ./output:/app/output
       - ./cache:/app/cache
-      #- file-bridge-storage:/app/cache
+      #- df-bot-storage:/app/cache
     env_file:
       - .env
     environment:
@@ -17,4 +17,4 @@ services:
       - HF_ENDPOINT=https://hf-mirror.com
       - HF_HUB_DISABLE_XET=1
 volumes:
-  file-bridge-storage:
+  df-bot-storage:

@@ -45,7 +45,7 @@ class FileDownloader:
         self.dingtalk_client = dingtalk_client
         self.openapi_endpoint = openapi_endpoint
         self._http_client = http_client
-        self.logger = logger or logging.getLogger("file-bridge.downloader")
+        self.logger = logger or logging.getLogger("df-bot.downloader")
 
     async def get_access_token(self) -> Optional[str]:
         """Obtain DingTalk access token from client."""

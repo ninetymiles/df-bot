@@ -10,7 +10,7 @@ import logging
 from dataclasses import dataclass
 from typing import Optional
 
-logger = logging.getLogger("file-bridge.media")
+logger = logging.getLogger("df-bot.media")
 
 # EXIF tag IDs.
 _EXIF_IFD_POINTER = 0x8769  # IFD0 pointer to the Exif sub-IFD

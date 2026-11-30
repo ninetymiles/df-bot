@@ -55,7 +55,7 @@ class BotService:
         self.scheduler = scheduler
         self.startup_staff_snapshot = startup_staff_snapshot
         self.startup_hook = startup_hook
-        self.logger = logger or logging.getLogger("file-bridge.runner")
+        self.logger = logger or logging.getLogger("df-bot.runner")
         self._stop_event: Optional[asyncio.Event] = None
         self._runner_task: Optional[asyncio.Task] = None
         self._is_shutting_down = False

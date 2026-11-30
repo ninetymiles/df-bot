@@ -38,7 +38,7 @@ class DailyReportScheduler:
     ):
         self.metadata_store = metadata_store
         self.notifier = notifier
-        self.logger = logger or logging.getLogger("file-bridge.daily-report")
+        self.logger = logger or logging.getLogger("df-bot.daily-report")
         # Injectable time source and sleeper keep the 09:00 loop testable
         # through the public start()/stop() API; defaults preserve behaviour.
         self._clock = clock or datetime.now

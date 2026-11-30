@@ -25,7 +25,7 @@ class LifecycleNotifier:
         self.dingtalk_client = dingtalk_client
         self.notify_conversation_id = notify_conversation_id
         self.notify_staff_id = notify_staff_id
-        self.logger = logger or logging.getLogger("file-bridge.lifecycle")
+        self.logger = logger or logging.getLogger("df-bot.lifecycle")
         self.timeout = timeout
         # Injected by the entry point instead of reading the environment
         # here: app.main already imports this module, so importing back for
@@ -186,7 +186,7 @@ class LifecycleNotifier:
         no snapshot is provided). Both bodies end with the running version,
         so recipients can confirm which build went live without reading logs.
         """
-        title = "🤖 File Bridge 机器人已上线"
+        title = "🤖 DF-Bot 机器人已上线"
         version_line = f"\n\n当前版本：{self.app_version}"
         content = (
             "服务已就绪，可以随时在群聊中@机器人 发送视频和照片，或直接私聊机器人发送视频照片。"
@@ -197,6 +197,6 @@ class LifecycleNotifier:
 
     async def send_offline_notification(self) -> bool:
         """Send service offline notification."""
-        title = "🛑 File Bridge 机器人已离线"
+        title = "🛑 DF-Bot 机器人已离线"
         content = "服务已停止。"
         return await self.send_notification(title, content)

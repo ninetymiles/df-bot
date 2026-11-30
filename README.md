@@ -37,10 +37,10 @@ $ uv run pytest
 
 ### 打包发布
 
-本地验证打包，镜像名 'file-bridge:latest'
+本地验证打包，镜像名 'df-bot:latest'
 
 ```shell
-$ docker build --tag file-bridge .
+$ docker build --tag df-bot .
 ```
 
 或者通过 docker-compose 打包：
@@ -55,7 +55,7 @@ $ git tag v1.2.3
 $ git push origin v1.2.3
 ```
 
-GitHub Actions 会自动构建多平台镜像并推送到 Docker Hub 仓库，镜像命名规则 'file-bridge:1.2.3'。
+GitHub Actions 会自动构建多平台镜像并推送到 Docker Hub 仓库，镜像命名规则 'df-bot:1.2.3'。
 
 ### 部署运行
 
@@ -63,14 +63,14 @@ GitHub Actions 会自动构建多平台镜像并推送到 Docker Hub 仓库，�
 
 ```shell
 # 拉取镜像
-$ docker pull <username>/file-bridge:1.2.3
+$ docker pull <username>/df-bot:1.2.3
 
 # 启动容器（需要挂载存储目录）
 $ docker run -d \
   --restart unless-stopped \
-  --name file-bridge \
+  --name df-bot \
   -v /path/to/storage:/out \
-  <username>/file-bridge:1.2.3
+  <username>/df-bot:1.2.3
 ```
 
 或使用 docker-compose 启动容器：

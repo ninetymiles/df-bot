@@ -52,7 +52,7 @@ LOG_LEVELS = {
 class _DingTalkStreamLogFilter(logging.Filter):
     """Reshape dingtalk_stream connection logs to concise INFO conclusions.
 
-    The SDK routes its logs through the application logger (name=file-bridge,
+    The SDK routes its logs through the application logger (name=df-bot,
     filename=stream.py). This filter rewrites verbose connection records into
     short conclusion lines and downgrades the open-connection URL line to
     DEBUG, so INFO stays focused on lifecycle outcomes without leaking
@@ -60,7 +60,7 @@ class _DingTalkStreamLogFilter(logging.Filter):
     """
 
     def filter(self, record: logging.LogRecord) -> bool:
-        if record.name != "file-bridge" or record.filename != "stream.py":
+        if record.name != "df-bot" or record.filename != "stream.py":
             return True
 
         msg = record.getMessage()
@@ -104,12 +104,12 @@ def setup_logger(log_level: Optional[str] = DEFAULT_LOG_LEVEL) -> logging.Logger
     """Configure root logging and return the application logger.
 
     The root logger stays at INFO so third-party DEBUG frames stay quiet.
-    The file-bridge logger follows LOG_LEVEL and emits through the root
+    The df-bot logger follows LOG_LEVEL and emits through the root
     handler via propagation: no private handler is attached, avoiding
     duplicate output.
 
     A handler-level filter reshapes dingtalk_stream connection records
-    (name=file-bridge, filename=stream.py) into concise INFO conclusions
+    (name=df-bot, filename=stream.py) into concise INFO conclusions
     and downgrades the open-connection URL line to DEBUG. The httpx logger
     is pinned to WARNING so per-request INFO lines (which carry signed OSS
     URLs) never appear at the default level.
@@ -120,7 +120,7 @@ def setup_logger(log_level: Optional[str] = DEFAULT_LOG_LEVEL) -> logging.Logger
         handler.addFilter(_DingTalkStreamLogFilter())
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
-    logger = logging.getLogger("file-bridge")
+    logger = logging.getLogger("df-bot")
     logger.setLevel(resolve_log_level(log_level))
     if log_level is not None and log_level.strip().upper() not in LOG_LEVELS:
         logger.warning("Invalid LOG_LEVEL %r; falling back to INFO.", log_level)
@@ -202,7 +202,7 @@ def create_pipeline(
             logger=logger,
         )
 
-    command_logger = logger if logger is not None else logging.getLogger("file-bridge")
+    command_logger = logger if logger is not None else logging.getLogger("df-bot")
 
     async def rebuild_index(message, raw_data) -> str:
         command_logger.info("Received rebuild index command")
@@ -259,7 +259,7 @@ def log_startup_summary(config: argparse.Namespace, logger: logging.Logger) -> N
     operators can confirm which build and which bot/options are running from
     the first lines of the log. client_secret is deliberately never read here.
     """
-    logger.info("File Bridge starting: version=%s", get_app_version())
+    logger.info("DF-Bot starting: version=%s", get_app_version())
 
     semantic = "on (semantic)" if config.semantic_command_enabled else "off (substring)"
     if config.notify_staff_id:
@@ -326,7 +326,7 @@ def main(args=None):
     # replies exactly as before. The reviewer is still gated at startup by a
     # probe; a failed probe disables it for this process.
     review_config = ReviewConfig.from_env_optional(os.environ)
-    review_logger = logging.getLogger("file-bridge.review")
+    review_logger = logging.getLogger("df-bot.review")
     reviewer = None
     if review_config is None:
         logger.info("Photo review disabled: OPENAI_* not configured")

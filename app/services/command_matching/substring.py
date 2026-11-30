@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from .base import BaseCommandMatcher
 from .catalog import COMMAND_CATALOG
 
-logger = logging.getLogger("file-bridge.command")
+logger = logging.getLogger("df-bot.command")
 
 
 class SubstringCommandMatcher(BaseCommandMatcher):

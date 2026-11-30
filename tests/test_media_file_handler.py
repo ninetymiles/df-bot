@@ -262,7 +262,7 @@ async def test_rich_text_single_image(tmp_path):
         "senderId": "user_001",
         "content": {
             "richText": [
-                {"text": "@FileBridge"},
+                {"text": "@DF-Bot"},
                 {"text": "abcd"},
                 {"type": "picture", "downloadCode": "code_1"},
             ]
@@ -311,7 +311,7 @@ async def test_rich_text_multiple_images(tmp_path):
         "senderId": "user_001",
         "content": {
             "richText": [
-                {"text": "@FileBridge"},
+                {"text": "@DF-Bot"},
                 {"type": "picture", "downloadCode": "code_1"},
                 {"text": "\n"},
                 {"type": "picture", "downloadCode": "code_2"},

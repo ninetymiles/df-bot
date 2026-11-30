@@ -16,7 +16,7 @@ from fastembed import TextEmbedding
 from .base import BaseCommandMatcher
 from .catalog import COMMAND_CATALOG
 
-logger = logging.getLogger("file-bridge.command")
+logger = logging.getLogger("df-bot.command")
 
 MODEL_NAME = "BAAI/bge-small-zh-v1.5"
 MATCH_THRESHOLD = 0.8

@@ -88,7 +88,7 @@ uv run python -m script.review ./photo.jpg > review.txt
 | 启动日志 `Photo review health FAILED ... status=403` | 网关按虚拟 key 限制路由；确认该 key 能访问 `/models`，且不要改用逐模型路径 |
 | 启动日志 `Photo review health FAILED ... error=ConnectError` | 网关地址不可达；确认 ollama/LiteLLM 已启动后重启机器人 |
 | 启动日志 `Photo review warmup FAILED` | 冷盘预热 ping 失败，只影响首次点评的快慢；确认网关与模型状态后无需重启 |
-| 照片回复有 EXIF 但没有点评 | 点评失败或超过 60 秒总时限，查看 `file-bridge.review` 的 WARNING |
+| 照片回复有 EXIF 但没有点评 | 点评失败或超过 60 秒总时限，查看 `df-bot.review` 的 WARNING |
 | 点评总是晚于保存消息到达 | 点评未在 15 秒内完成，属预期的两段式行为 |
 | 退出码 2，提示 `OPENAI_MODEL` 等缺失 | `.env` 未配置，或变量名拼写不一致 |
 | 退出码 1，网关返回 404 | `OPENAI_MODEL` 与 LiteLLM 注册名不一致 |
