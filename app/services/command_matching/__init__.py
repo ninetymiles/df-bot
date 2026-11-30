@@ -14,17 +14,10 @@ __all__ = [
     "SubstringCommandMatcher",
     "is_inquiry_text",
     "normalize_command_text",
-    "parse_enabled",
     "build_command_matcher",
 ]
 
 logger = logging.getLogger("df-bot")
-_ENABLED_VALUES = frozenset({"true", "1"})
-
-
-def parse_enabled(raw: str | None) -> bool:
-    """Interpret a boolean-ish opt-in value (case-insensitive true/1)."""
-    return raw is not None and raw.strip().lower() in _ENABLED_VALUES
 
 
 def build_command_matcher(enabled: bool) -> BaseCommandMatcher:

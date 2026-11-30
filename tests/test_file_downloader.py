@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import shutil
 import pytest
 import httpx
 from app.services.file_downloader import FileDownloader, mask_access_token
@@ -84,5 +85,54 @@ async def test_download_file_stream(tmp_path):
         assert result.file_size == expected_size
         assert os.path.exists(result.temp_path)
 
+        # The startup cleanup matches this name, so the shape is a contract.
+        temp_name = os.path.basename(result.temp_path)
+        assert temp_name.startswith("file_")
+        assert temp_name.endswith(".tmp")
+
         with open(result.temp_path, "rb") as f:
             assert f.read() == test_content
+
+
+@pytest.mark.asyncio
+async def test_download_http_error_removes_temp_file(tmp_path):
+    async def mock_handler(request: httpx.Request):
+        return httpx.Response(500, text="boom")
+
+    transport = httpx.MockTransport(mock_handler)
+    async with httpx.AsyncClient(transport=transport) as http_client:
+        downloader = FileDownloader(
+            output_dir=str(tmp_path),
+            http_client=http_client,
+        )
+
+        with pytest.raises(httpx.HTTPStatusError):
+            await downloader.download_file_stream("https://download.example.com/broken")
+
+    tmp_dir = tmp_path / ".tmp"
+    assert tmp_dir.is_dir()
+    assert list(tmp_dir.iterdir()) == []
+
+
+@pytest.mark.asyncio
+async def test_download_recreates_missing_tmp_dir(tmp_path):
+    async def mock_handler(request: httpx.Request):
+        return httpx.Response(200, content=b"recreated download")
+
+    transport = httpx.MockTransport(mock_handler)
+    async with httpx.AsyncClient(transport=transport) as http_client:
+        downloader = FileDownloader(
+            output_dir=str(tmp_path),
+            http_client=http_client,
+        )
+
+        await downloader.download_file_stream("https://download.example.com/first")
+        # Simulate a runtime removal of the whole temp directory.
+        shutil.rmtree(tmp_path / ".tmp")
+
+        result = await downloader.download_file_stream(
+            "https://download.example.com/second"
+        )
+
+    assert os.path.exists(result.temp_path)
+    assert (tmp_path / ".tmp").is_dir()

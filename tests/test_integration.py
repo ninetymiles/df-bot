@@ -396,8 +396,8 @@ async def test_slow_probe_sends_waking_notice_before_probe_and_final_reply(tmp_p
 
 
 @pytest.mark.asyncio
-async def test_fast_probe_is_silent_and_touches_activity_file(tmp_path):
-    # Keeps the real probe bound by create_pipeline (write_activity_file).
+async def test_fast_probe_is_silent_and_leaves_no_tmp_files(tmp_path):
+    # Keeps the real probe bound by create_pipeline (probe_output_storage).
     pipeline, output_dir, replies = _build_warmup_pipeline(tmp_path)
 
     status, _ = await _send(pipeline, {
@@ -409,7 +409,27 @@ async def test_fast_probe_is_silent_and_touches_activity_file(tmp_path):
     assert status == AckMessage.STATUS_OK
     assert len(replies) == 1
     assert replies[0] != WAKING_STORAGE_TEXT
-    assert os.path.exists(output_dir / ".activity")
+    assert list((output_dir / ".tmp").iterdir()) == []
+
+
+@pytest.mark.asyncio
+async def test_message_probe_keeps_existing_tmp_files(tmp_path):
+    pipeline, output_dir, replies = _build_warmup_pipeline(tmp_path)
+    tmp_dir = output_dir / ".tmp"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    seeded = tmp_dir / "file_seed.tmp"
+    seeded.write_bytes(b"in-flight download")
+
+    status, _ = await _send(pipeline, {
+        **_BASE_DATA,
+        "msgtype": "text",
+        "text": {"content": "你好"},
+    })
+
+    assert status == AckMessage.STATUS_OK
+    assert len(replies) == 1
+    assert seeded.exists()
+    assert list(tmp_dir.glob(".probe-*")) == []
 
 
 @pytest.mark.asyncio

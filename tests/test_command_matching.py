@@ -17,7 +17,6 @@ from app.services.command_matching import (  # noqa: E402
     SubstringCommandMatcher,
     build_command_matcher,
     is_inquiry_text,
-    parse_enabled,
 )
 from app.services.command_matching.semantic import (  # noqa: E402
     DEFAULT_MODEL_CACHE_DIR,
@@ -202,25 +201,6 @@ class _FailingSemanticMatcher:
 class _FakeEmbedder:
     def __init__(self, *args, **kwargs):
         pass
-
-
-@pytest.mark.parametrize(
-    "raw,expected",
-    [
-        (None, False),
-        ("", False),
-        ("false", False),
-        ("0", False),
-        ("FALSE", False),
-        ("garbage", False),
-        (" true ", True),
-        ("true", True),
-        ("TRUE", True),
-        ("1", True),
-    ],
-)
-def test_parse_enabled_interprets_boolish_values(raw, expected):
-    assert parse_enabled(raw) is expected
 
 
 def test_factory_builds_substring_when_disabled():

@@ -438,10 +438,13 @@ class MediaFileHandler(BaseMessageHandler):
         reviewer: Optional["PhotoReviewer"] = None,
         review_merge_window: float = REVIEW_MERGE_WINDOW,
         review_timeout: float = REVIEW_TOTAL_TIMEOUT,
+        output_flat: bool = False,
     ):
         self.output_dir = output_dir
         self.metadata_store = metadata_store
         self.file_downloader = file_downloader
+        # Layout flag parsed once at startup; this handler never reads env.
+        self.output_flat = output_flat
         self.logger = logger or logging.getLogger(__name__)
         # Photo review is optional: None means "reply exactly like before".
         self.reviewer = reviewer
@@ -664,6 +667,7 @@ class MediaFileHandler(BaseMessageHandler):
                 sender_staff_id=message.sender_staff_id,
                 original_filename=original_filename,
                 default_ext=default_ext,
+                flat=self.output_flat,
             )
 
             await self.metadata_store.async_insert_record(

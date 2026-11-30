@@ -14,7 +14,6 @@ from app.services.command_matching import (
     INDEX_REPORT,
     REBUILD_INDEX,
     build_command_matcher,
-    parse_enabled,
 )
 from app.services.daily_report_scheduler import DailyReportScheduler
 from app.services.index_report import format_index_snapshot
@@ -34,7 +33,8 @@ from app.handlers import (
     MediaFileHandler,
 )
 from app.handlers.message import REVIEW_CONNECT_TIMEOUT
-from app.utils.file_storage import write_activity_file
+from app.utils.env_flags import parse_enabled
+from app.utils.file_storage import ensure_output_storage, probe_output_storage
 
 DEFAULT_OUTPUT_DIR = "./output"
 DEFAULT_LOG_LEVEL = "INFO"
@@ -173,6 +173,11 @@ def parse_config(args: Optional[List[str]] = None) -> argparse.Namespace:
     parser.set_defaults(
         semantic_command_enabled=parse_enabled(os.getenv('SEMANTIC_COMMAND_ENABLED'))
     )
+    # OUTPUT_FLAT is env-only (no CLI flag). Default is the date-subdirectory
+    # layout; only true/1 switches back to the legacy flat root layout.
+    parser.set_defaults(
+        output_flat=parse_enabled(os.getenv('OUTPUT_FLAT'))
+    )
 
     options = parser.parse_args(args)
 
@@ -193,6 +198,7 @@ def create_pipeline(
     reviewer: Optional[PhotoReviewer] = None,
     wake_warmup: Optional[Callable[[], Awaitable[None]]] = None,
     file_downloader: Optional[FileDownloader] = None,
+    output_flat: bool = False,
 ) -> PipelineHandler:
     """Construct and configure the message pipeline with handlers."""
     if file_downloader is None:
@@ -232,10 +238,11 @@ def create_pipeline(
                 file_downloader=file_downloader,
                 logger=logger,
                 reviewer=reviewer,
+                output_flat=output_flat,
             ),
         ],
         logger=logger,
-        storage_probe=partial(write_activity_file, output_dir),
+        storage_probe=partial(probe_output_storage, output_dir),
         wake_warmup=wake_warmup,
     )
     return pipeline
@@ -273,13 +280,14 @@ def log_startup_summary(config: argparse.Namespace, logger: logging.Logger) -> N
 
     logger.info(
         "Configuration: client_id=%s, log_level=%s, semantic_command=%s, "
-        "notify_staff=%s, notify_group=%s, output_dir=%s",
+        "notify_staff=%s, notify_group=%s, output_dir=%s, output_flat=%s",
         config.client_id,
         config.log_level,
         semantic,
         notify_staff,
         notify_group,
         config.output_dir,
+        config.output_flat,
     )
 
 
@@ -314,6 +322,18 @@ def main(args=None):
     logger = setup_logger(config.log_level)
     log_startup_summary(config, logger)
 
+    # Output storage is a required resource: verify it before constructing the
+    # SDK client so a broken volume aborts startup instead of failing on the
+    # first message. Only this call is guarded; the rest of main stays bare.
+    logger.info("Checking output storage at %s", config.output_dir)
+    try:
+        ensure_output_storage(config.output_dir)
+    except OSError as exc:
+        logger.error(
+            "Output storage check failed for %s: %s", config.output_dir, exc
+        )
+        raise SystemExit(1) from exc
+
     credential = dingtalk_stream.Credential(config.client_id, config.client_secret)
     client = dingtalk_stream.DingTalkStreamClient(credential, logger=logger)
 
@@ -346,6 +366,7 @@ def main(args=None):
         config.output_dir, metadata_store, client, matcher, logger,
         reviewer=reviewer,
         wake_warmup=build_wake_warmup(review_config, review_gate, review_logger),
+        output_flat=config.output_flat,
     )
     client.register_callback_handler(dingtalk_stream.chatbot.ChatbotMessage.TOPIC, pipeline)
 

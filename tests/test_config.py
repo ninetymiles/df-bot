@@ -13,6 +13,7 @@ from app.main import (
     setup_logger,
     get_app_version,
 )
+from app.utils.env_flags import parse_enabled
 
 
 def test_default_output_dir(monkeypatch):
@@ -159,6 +160,52 @@ def test_semantic_command_enabled_read_from_env(monkeypatch):
 
     config = parse_config([])
     assert config.semantic_command_enabled is True
+
+
+def _parse_with_output_flat(monkeypatch, value):
+    monkeypatch.setenv("CLIENT_ID", "test_id")
+    monkeypatch.setenv("CLIENT_SECRET", "test_secret")
+    if value is None:
+        monkeypatch.delenv("OUTPUT_FLAT", raising=False)
+    else:
+        monkeypatch.setenv("OUTPUT_FLAT", value)
+    return parse_config([])
+
+
+def test_output_flat_defaults_false(monkeypatch):
+    config = _parse_with_output_flat(monkeypatch, None)
+    assert config.output_flat is False
+
+
+@pytest.mark.parametrize("raw", ["true", "True", "TRUE", "1", " 1 "])
+def test_output_flat_accepts_true_and_one(monkeypatch, raw):
+    config = _parse_with_output_flat(monkeypatch, raw)
+    assert config.output_flat is True
+
+
+@pytest.mark.parametrize("raw", ["", "false", "False", "0", "yes", "on", "enabled"])
+def test_output_flat_rejects_other_values(monkeypatch, raw):
+    config = _parse_with_output_flat(monkeypatch, raw)
+    assert config.output_flat is False
+
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        (None, False),
+        ("", False),
+        ("false", False),
+        ("0", False),
+        ("FALSE", False),
+        ("garbage", False),
+        (" true ", True),
+        ("true", True),
+        ("TRUE", True),
+        ("1", True),
+    ],
+)
+def test_parse_enabled_interprets_boolish_values(raw, expected):
+    assert parse_enabled(raw) is expected
 
 
 def test_importing_app_main_does_not_load_dotenv():

@@ -1,27 +1,55 @@
 """File storage utilities for sanitization, naming, and persisting downloaded files."""
 
+import glob
 import os
 import re
 import shutil
+import tempfile
 from datetime import datetime
 from typing import Optional
 
 
-ACTIVITY_FILENAME = ".activity"
+TMP_DIRNAME = ".tmp"
+PROBE_PREFIX = ".probe-"
+DOWNLOAD_TEMP_GLOB = "file_*.tmp"
 
 
-def write_activity_file(output_dir: str) -> None:
-    """Overwrite OUTPUT_DIR/.activity with the current timestamp, then fsync.
+def probe_output_storage(output_dir: str) -> None:
+    """Create, write, fsync, and remove a probe file on the output volume.
 
-    Storage-warmup probe: a real write reaches the storage server and forces
-    a sleeping disk to wake, unlike existence checks which may hit client
-    caches and falsely succeed on a cold volume.
+    A real write is required because metadata checks can hit client caches and
+    falsely succeed on a sleeping volume. The probe file is removed with an
+    explicit unlink so a failed delete surfaces instead of being masked by
+    close-time cleanup. Only this probe's own file is touched: the function
+    never scans or clears the temp directory.
     """
-    path = os.path.join(output_dir, ACTIVITY_FILENAME)
-    with open(path, "w") as f:
-        f.write(datetime.now().isoformat())
+    tmp_dir = os.path.join(output_dir, TMP_DIRNAME)
+    os.makedirs(tmp_dir, exist_ok=True)
+    fd, path = tempfile.mkstemp(dir=tmp_dir, prefix=PROBE_PREFIX)
+    with os.fdopen(fd, "wb") as f:
+        f.write(b"1")
         f.flush()
         os.fsync(f.fileno())
+    os.unlink(path)
+
+
+def ensure_output_storage(output_dir: str) -> None:
+    """Make the output volume ready at startup, or raise ``OSError``.
+
+    Cleans only temp files this application creates (``file_*.tmp`` and
+    ``.probe-*``); unknown entries stay untouched because the app cleans up
+    what it can explain, not everything it finds. Deletion is not
+    best-effort: a volume that can create but not delete files is treated as
+    unavailable, so a failed unlink aborts startup.
+    """
+    tmp_dir = os.path.join(output_dir, TMP_DIRNAME)
+    os.makedirs(output_dir, exist_ok=True)
+    os.makedirs(tmp_dir, exist_ok=True)
+    leftovers = glob.glob(os.path.join(tmp_dir, DOWNLOAD_TEMP_GLOB))
+    leftovers += glob.glob(os.path.join(tmp_dir, PROBE_PREFIX + "*"))
+    for path in leftovers:
+        os.unlink(path)
+    probe_output_storage(output_dir)
 
 
 def sanitize_sender_id(sender_id: Optional[str]) -> str:
@@ -86,14 +114,23 @@ def save_file(
     original_filename: Optional[str],
     timestamp: Optional[datetime] = None,
     default_ext: str = "",
+    flat: bool = False,
 ) -> str:
-    """Move temporary file into output_dir with formatted filename."""
-    os.makedirs(output_dir, exist_ok=True)
+    """Move a temporary file into the output directory with a formatted name.
+
+    By default the file is stored under a ``YYYY-MM-DD`` subdirectory derived
+    from the same timestamp used for the filename. ``flat=True`` keeps the
+    legacy layout in the output root. Consumers pass an already-parsed flag;
+    this module never reads environment variables.
+    """
+    ts = timestamp or datetime.now()
+    target_dir = output_dir if flat else os.path.join(output_dir, ts.strftime("%Y-%m-%d"))
+    os.makedirs(target_dir, exist_ok=True)
 
     filename = generate_saved_filename(
-        sender_staff_id, original_filename, timestamp=timestamp, default_ext=default_ext
+        sender_staff_id, original_filename, timestamp=ts, default_ext=default_ext
     )
-    target_path = os.path.join(output_dir, filename)
+    target_path = os.path.join(target_dir, filename)
 
     # Collision prevention if exact second collision occurs
     counter = 1

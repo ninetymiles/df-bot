@@ -80,8 +80,11 @@ async def test_media_file_handler_new_file(tmp_path):
     record = _last_record(output_dir)
     saved_path = record["saved_path"]
     assert os.path.exists(saved_path)
-    assert os.path.dirname(saved_path) == str(output_dir)
-    assert os.path.basename(saved_path).endswith("_-001.pdf")
+    file_name = os.path.basename(saved_path)
+    date_dir = os.path.basename(os.path.dirname(saved_path))
+    assert os.path.dirname(os.path.dirname(saved_path)) == str(output_dir)
+    assert date_dir == f"{file_name[0:4]}-{file_name[4:6]}-{file_name[6:8]}"
+    assert file_name.endswith("_-001.pdf")
     assert record["sender_id"] == "user_001"
     assert record["sender_nick"] == "Alice"
     assert record["sender_staff_id"] == "staff-001"
@@ -92,6 +95,57 @@ async def test_media_file_handler_new_file(tmp_path):
     mock_pipeline.async_reply_text.assert_not_called()
     assert "文件接收成功，已保存为:" in intent.text
     assert ".pdf" in intent.text
+
+
+@pytest.mark.asyncio
+async def test_media_file_handler_flat_saves_into_output_root(tmp_path):
+    output_dir = tmp_path / "output"
+    temp_file = tmp_path / "temp_file.tmp"
+    temp_file.write_bytes(b"content")
+
+    mock_downloader = MagicMock()
+    mock_downloader.get_download_url = AsyncMock(return_value="https://example.com/dl")
+    mock_downloader.download_file_stream = AsyncMock(
+        return_value=DownloadResult(
+            temp_path=str(temp_file),
+            sha256="flat_sha256",
+            file_size=7,
+        )
+    )
+
+    store = MetadataStore(output_dir=str(output_dir))
+
+    mock_pipeline = MagicMock(spec=PipelineHandler)
+    mock_pipeline.is_draining.return_value = False
+    mock_pipeline.async_reply_text = AsyncMock()
+
+    handler = MediaFileHandler(
+        output_dir=str(output_dir),
+        metadata_store=store,
+        file_downloader=mock_downloader,
+        output_flat=True,
+    )
+
+    raw_data = {
+        "msgtype": "file",
+        "senderNick": "Alice",
+        "senderId": "user_001",
+        "senderStaffId": "staff-001",
+        "content": {
+            "downloadCode": "code_flat",
+            "fileName": "flat_doc.pdf",
+        },
+    }
+    msg = ChatbotMessage.from_dict(raw_data)
+
+    intent = await handler.handle(msg, raw_data, mock_pipeline)
+    assert intent is not None
+
+    record = _last_record(output_dir)
+    saved_path = record["saved_path"]
+    assert os.path.exists(saved_path)
+    assert os.path.dirname(saved_path) == str(output_dir)
+    assert os.path.basename(saved_path).endswith("_-001.pdf")
 
 
 @pytest.mark.asyncio
@@ -188,6 +242,55 @@ async def test_media_file_handler_duplicate_file(tmp_path):
     mock_store.async_insert_record.assert_not_called()
     mock_pipeline.async_reply_text.assert_not_called()
     assert intent.text == "文件已存在，请勿重复发送"
+
+
+@pytest.mark.asyncio
+async def test_metadata_insert_failure_removes_temp_file(tmp_path):
+    output_dir = tmp_path / "output"
+    temp_file = tmp_path / "temp_insert_fail.tmp"
+    temp_file.write_bytes(b"content")
+
+    mock_downloader = MagicMock()
+    mock_downloader.get_download_url = AsyncMock(return_value="https://example.com/dl")
+    mock_downloader.download_file_stream = AsyncMock(
+        return_value=DownloadResult(
+            temp_path=str(temp_file),
+            sha256="insert_fail_sha256",
+            file_size=7,
+        )
+    )
+
+    mock_store = MagicMock()
+    mock_store.async_is_duplicate = AsyncMock(return_value=False)
+    mock_store.async_insert_record = AsyncMock(side_effect=RuntimeError("db down"))
+
+    mock_pipeline = MagicMock(spec=PipelineHandler)
+    mock_pipeline.is_draining.return_value = False
+    mock_pipeline.async_reply_text = AsyncMock()
+
+    handler = MediaFileHandler(
+        output_dir=str(output_dir),
+        metadata_store=mock_store,
+        file_downloader=mock_downloader,
+    )
+
+    raw_data = {
+        "msgtype": "file",
+        "senderNick": "Alice",
+        "content": {
+            "downloadCode": "code_insert_fail",
+            "fileName": "report.pdf",
+        },
+    }
+    msg = ChatbotMessage.from_dict(raw_data)
+
+    intent = await handler.handle(msg, raw_data, mock_pipeline)
+
+    assert intent is not None
+    assert intent.tier == ReplyTier.PRIMARY
+    assert intent.text == "文件接收处理失败，请稍后重试"
+    assert not temp_file.exists()
+    mock_pipeline.async_reply_text.assert_not_called()
 
 
 @pytest.mark.asyncio

@@ -92,37 +92,125 @@ def test_generate_saved_filename_with_empty_sender_id():
     assert filename == "20260924_153045.pdf"
 
 
-def test_save_file_directory_structure_and_collision(tmp_path):
+def _write_temp_file(tmp_path, name):
+    temp_file = tmp_path / name
+    temp_file.write_text(name)
+    return str(temp_file)
+
+
+def test_save_file_default_uses_date_directory(tmp_path):
     output_dir = tmp_path / "storage"
     fixed_time = datetime(2026, 9, 24, 15, 30, 45, 123456)
 
-    # Create dummy temp file
-    temp_file1 = tmp_path / "temp1.tmp"
-    temp_file1.write_text("content 1")
-
-    saved_path1 = save_file(
-        temp_path=str(temp_file1),
+    saved_path = save_file(
+        temp_path=_write_temp_file(tmp_path, "temp1.tmp"),
         output_dir=str(output_dir),
         sender_staff_id="staff-001",
         original_filename="data.txt",
         timestamp=fixed_time,
+    )
+
+    assert saved_path == str(output_dir / "2026-09-24" / "20260924_153045_-001.txt")
+    assert os.path.exists(saved_path)
+
+
+def test_save_file_flat_writes_output_root(tmp_path):
+    output_dir = tmp_path / "storage"
+    fixed_time = datetime(2026, 9, 24, 15, 30, 45, 123456)
+
+    saved_path = save_file(
+        temp_path=_write_temp_file(tmp_path, "temp1.tmp"),
+        output_dir=str(output_dir),
+        sender_staff_id="staff-001",
+        original_filename="data.txt",
+        timestamp=fixed_time,
+        flat=True,
+    )
+
+    assert saved_path == str(output_dir / "20260924_153045_-001.txt")
+    assert os.path.exists(saved_path)
+    assert not (output_dir / "2026-09-24").exists()
+
+
+def test_save_file_date_directory_matches_filename_timestamp(tmp_path):
+    output_dir = tmp_path / "storage"
+    # Close to midnight: the date directory and the filename must both come
+    # from the same timestamp value, not from separate clock reads.
+    fixed_time = datetime(2026, 9, 24, 23, 59, 59, 999999)
+
+    saved_path = save_file(
+        temp_path=_write_temp_file(tmp_path, "temp1.tmp"),
+        output_dir=str(output_dir),
+        sender_staff_id="staff-001",
+        original_filename="data.txt",
+        timestamp=fixed_time,
+    )
+
+    assert saved_path == str(output_dir / "2026-09-24" / "20260924_235959_-001.txt")
+
+
+def test_save_file_collision_in_date_directory(tmp_path):
+    output_dir = tmp_path / "storage"
+    fixed_time = datetime(2026, 9, 24, 15, 30, 45, 123456)
+
+    saved_path1 = save_file(
+        temp_path=_write_temp_file(tmp_path, "temp1.tmp"),
+        output_dir=str(output_dir),
+        sender_staff_id="staff-001",
+        original_filename="data.txt",
+        timestamp=fixed_time,
+    )
+    saved_path2 = save_file(
+        temp_path=_write_temp_file(tmp_path, "temp2.tmp"),
+        output_dir=str(output_dir),
+        sender_staff_id="staff-001",
+        original_filename="data.txt",
+        timestamp=fixed_time,
+    )
+
+    assert saved_path1 == str(output_dir / "2026-09-24" / "20260924_153045_-001.txt")
+    assert saved_path2 == str(output_dir / "2026-09-24" / "20260924_153045_-001_1.txt")
+    assert os.path.exists(saved_path1)
+    assert os.path.exists(saved_path2)
+
+
+def test_save_file_collision_in_flat_mode(tmp_path):
+    output_dir = tmp_path / "storage"
+    fixed_time = datetime(2026, 9, 24, 15, 30, 45, 123456)
+
+    saved_path1 = save_file(
+        temp_path=_write_temp_file(tmp_path, "temp1.tmp"),
+        output_dir=str(output_dir),
+        sender_staff_id="staff-001",
+        original_filename="data.txt",
+        timestamp=fixed_time,
+        flat=True,
+    )
+    saved_path2 = save_file(
+        temp_path=_write_temp_file(tmp_path, "temp2.tmp"),
+        output_dir=str(output_dir),
+        sender_staff_id="staff-001",
+        original_filename="data.txt",
+        timestamp=fixed_time,
+        flat=True,
     )
 
     assert saved_path1 == str(output_dir / "20260924_153045_-001.txt")
-    assert os.path.exists(saved_path1)
+    assert saved_path2 == str(output_dir / "20260924_153045_-001_1.txt")
+    assert not (output_dir / "2026-09-24").exists()
 
-    # Collision check: save another file with same timestamp and sender
-    temp_file2 = tmp_path / "temp2.tmp"
-    temp_file2.write_text("content 2")
 
-    saved_path2 = save_file(
-        temp_path=str(temp_file2),
+def test_save_file_without_sender_id_uses_date_directory(tmp_path):
+    output_dir = tmp_path / "storage"
+    fixed_time = datetime(2026, 9, 24, 15, 30, 45, 123456)
+
+    saved_path = save_file(
+        temp_path=_write_temp_file(tmp_path, "temp1.tmp"),
         output_dir=str(output_dir),
-        sender_staff_id="staff-001",
+        sender_staff_id=None,
         original_filename="data.txt",
         timestamp=fixed_time,
     )
 
-    assert saved_path2 != saved_path1
-    assert os.path.exists(saved_path2)
-    assert "_1.txt" in saved_path2
+    assert saved_path == str(output_dir / "2026-09-24" / "20260924_153045.txt")
+    assert os.path.exists(saved_path)
