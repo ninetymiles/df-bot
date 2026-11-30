@@ -9,7 +9,7 @@
 系统 SHALL 在 `OUTPUT_DIR/metadata.sqlite` 中维护唯一的元数据索引表，记录发送者、接收日期与时间、原始文件名、本地保存文件名、文件的 SHA-256 哈希值以及媒体类型。发送者信息 SHALL 分为两个独立列：`sender_id` 记录消息体的加密 `senderId`，`sender_staff_id` 记录消息体的 `senderStaffId`，两者 SHALL 与消息体原始字段名一一对应，取值互不替代、互不回退。`sender_id` 为 `NOT NULL`，仅在原始字段缺失时写入字面量 `unknown`；`sender_staff_id` 允许为空，原始字段缺失时保持 `NULL`，不写入 `unknown` 等占位符。媒体类型 SHALL 取消息的投递类型，取值为照片（`picture`）、视频（`video`）或文件（`file`）；`richText` 中的图片段 SHALL 记为照片。媒体类型列 SHALL 允许为空，以兼容旧版本服务写入的记录。
 
 #### Scenario: 记录新文件元数据
-- **WHEN** 新文件成功下载并保存到 `OUTPUT_DIR` 根目录
+- **WHEN** 新文件成功下载并保存到 `OUTPUT_DIR` 下（默认日期子目录或扁平模式根目录）
 - **THEN** 系统在 SQLite 数据表中插入一条包含发送者、时间、原始名、本地名、SHA-256 与媒体类型的元数据记录
 
 #### Scenario: sender_staff_id 存储原始完整值
@@ -70,7 +70,7 @@
 
 #### Scenario: 哈希曾存在但磁盘文件已被移走
 - **WHEN** 收到新文件计算其 SHA-256，在数据库中匹配到相同哈希值，但之前记录的磁盘物理文件已不存在（已被归档移走）
-- **THEN** 系统视为新文件重新写入 `OUTPUT_DIR` 根目录，并更新或追加数据库索引记录
+- **THEN** 系统视为新文件重新写入 `OUTPUT_DIR` 下（默认日期子目录或扁平模式根目录），并更新或追加数据库索引记录
 
 ### Requirement: 索引一致性校验维护指令
 系统 SHALL 支持用户通过文本指令触发索引一致性校验：遍历 SQLite 元数据索引表中的记录，核验每条记录对应的磁盘文件是否实际存在，并删除物理文件已缺失的记录。
